@@ -501,6 +501,7 @@ function killEnemy(e,headshot,by){
   if(e.dead)return;e.dead=true;removeEnemy(e);
   e.root.userData.dead=0;corpses.push({root:e.root,t:0,e,vx:Math.sin(P.yaw)*-1.2,hs:headshot});
   if(e.laser)e.laser.material.opacity=0;
+  const now=G.t;G.streak=now-(G.lastK||-9)<3.5?(G.streak||1)+1:1;G.lastK=now;if(G.streak>1&&G.kills+1<G.targetKills)toast(['','','DOUBLE KILL','TRIPLE KILL','MEGA KILL','RAMPAGE'][Math.min(G.streak,5)]||'RAMPAGE','+'+G.streak*5+' CREDITS'),G.cr+=G.streak*5;
   G.kills++;G.tot.k++;if(headshot)G.tot.hs++;const cr=10+(headshot?10:0)+(e.type==='heavy'?20:e.type==='marksman'?10:0);G.cr+=cr;
   feed(`<b>${e.type.toUpperCase()}</b> ${by||'down'}${headshot?' · HEADSHOT':''} <b>+${cr}</b>`);
   for(let i=0;i<8;i++)spawnSprite(new V3(e.x,1.2,e.z),new V3(rr(-2,2),rr(0,3),rr(-2,2)),rr(.4,.9),.14,.4,0x7a0808,.9,9,smokeTex,false);
@@ -553,6 +554,7 @@ function updHUD(){
   $('lvn').textContent=`LEVEL ${G.level} · ${G.L.name}`;
   [...$('wl').children].forEach((el,i)=>{const id=WORDER[i];el.classList.toggle('a',id===G.cur);el.classList.toggle('lock',!SAVE.own.includes(id))});
 }
+function dnum(p,v,head){const q=p.clone().project(camera);if(q.z>1)return;const d=document.createElement('div');d.className='dn'+(head?' hs':'');d.textContent=Math.round(v);d.style.left=(q.x*.5+.5)*innerWidth+'px';d.style.top=(-q.y*.5+.5)*innerHeight+'px';$('hud').appendChild(d);setTimeout(()=>d.remove(),700)}
 function feed(h){const f=$('feed'),d=document.createElement('div');d.innerHTML=h;f.appendChild(d);setTimeout(()=>d.remove(),3500);while(f.children.length>5)f.firstChild.remove()}
 function toast(t,s=''){const e=$('toast');e.innerHTML=t+(s?`<small>${s}</small>`:'');e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,2400)}
 function swapTo(id,force){
@@ -601,7 +603,7 @@ function fireWeapon(){
     const n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):new V3(0,1,0);
     const e=h.object.userData.enemy,b=h.object.userData.barrel||(h.object.parent&&h.object.parent.userData.barrel);
     if(e){const head=h.object.userData.part==='h',falloff=clamp(1.15-h.distance/w.rng*.55,.4,1.15);const dm=stat(id,'dmg')*(head?w.hs:h.object.userData.part==='l'?.75:1)*falloff;
-      impact(h.point,n,'blood');hitAny=true;hsAny=hsAny||head;if(!e.dead){G.tot.hits++}damageEnemy(e,dm,head,id==='sniper'?'sniped':'');
+      dnum(h.point,dm,head);impact(h.point,n,'blood');hitAny=true;hsAny=hsAny||head;if(!e.dead){G.tot.hits++}damageEnemy(e,dm,head,id==='sniper'?'sniped':'');
       sfx({f:head?2200:900,fd:.5,d:.05,n:0,v:.15,type:'triangle'});}
     else if(b){b.hp-=stat(id,'dmg')*.5;impact(h.point,n,'wall');if(b.hp<=0)explode(b);else hitAny=false}
     else impact(h.point,n,'wall');
