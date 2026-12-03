@@ -49,7 +49,7 @@ function texSet(kind){
   if(TEX[kind])return TEX[kind];let map,bump;
   const mk=(f,rx,ry)=>{map=ctex(512,(g,s)=>f(g,s,false),rx,ry);bump=ctex(512,(g,s)=>f(g,s,true),rx,ry,false)};
   if(kind==='concrete')mk((g,s,b)=>{g.fillStyle=b?'#888':'#b8b8b4';g.fillRect(0,0,s,s);speckle(g,s,9000,.35);if(!b)stains(g,s,14,'rgba(40,38,34,.35)');g.strokeStyle=b?'#222':'rgba(30,30,30,.7)';g.lineWidth=3;g.strokeRect(1,1,s-2,s-2);g.lineWidth=1;for(let i=0;i<6;i++){g.beginPath();let x=Math.random()*s,y=Math.random()*s;g.moveTo(x,y);for(let k=0;k<8;k++){x+=rr(-30,30);y+=rr(-30,30);g.lineTo(x,y)}g.stroke()}},12,12);
-  else if(kind==='asphalt')mk((g,s,b)=>{g.fillStyle=b?'#777':'#3b3d42';g.fillRect(0,0,s,s);speckle(g,s,22000,.5);if(!b){stains(g,s,12,'rgba(0,0,0,.4)');g.fillStyle='rgba(230,200,60,.8)';g.fillRect(s/2-6,0,12,s*.45)}},14,14);
+  else if(kind==='asphalt')mk((g,s,b)=>{g.fillStyle=b?'#777':'#56595f';g.fillRect(0,0,s,s);speckle(g,s,22000,.5);if(!b){stains(g,s,12,'rgba(0,0,0,.4)');g.fillStyle='rgba(230,200,60,.8)';g.fillRect(s/2-6,0,12,s*.45)}},14,14);
   else if(kind==='tile')mk((g,s,b)=>{g.fillStyle=b?'#999':'#4a5058';g.fillRect(0,0,s,s);const n=4,t=s/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=rr(60,95)|0;g.fillStyle=b?`rgb(${v+80},${v+80},${v+80})`:`rgb(${v},${v+6},${v+14})`;g.fillRect(i*t+3,j*t+3,t-6,t-6)}speckle(g,s,6000,.25);if(!b)stains(g,s,10,'rgba(0,0,0,.35)')},14,14);
   else if(kind==='sand')mk((g,s,b)=>{g.fillStyle=b?'#8a8a8a':'#c9ab78';g.fillRect(0,0,s,s);for(let i=0;i<260;i++){g.strokeStyle=b?`rgba(${rr(60,200)|0},0,0,.2)`:`rgba(${rr(150,230)|0},${rr(120,190)|0},${rr(70,130)|0},.15)`;g.lineWidth=rr(1,4);g.beginPath();const y=Math.random()*s;g.moveTo(0,y);g.bezierCurveTo(s*.3,y+rr(-15,15),s*.6,y+rr(-15,15),s,y+rr(-10,10));g.stroke()}speckle(g,s,9000,.4)},10,10);
   else if(kind==='grid')mk((g,s,b)=>{g.fillStyle=b?'#555':'#07070d';g.fillRect(0,0,s,s);g.strokeStyle=b?'#aaa':'#ff2fd0';g.lineWidth=b?6:3;g.strokeRect(2,2,s-4,s-4);g.strokeStyle=b?'#777':'#2fd0ff';g.lineWidth=2;g.beginPath();g.moveTo(s/2,0);g.lineTo(s/2,s);g.moveTo(0,s/2);g.lineTo(s,s/2);g.stroke();speckle(g,s,5000,.2,0,90)},14,14);
@@ -114,10 +114,10 @@ const upCost=(id,lvl)=>Math.round((WDEF[id].price*.12+80)*(lvl+1)*1.15);
 // ================= game state =================
 const LEVELS=[
  {name:'WAREHOUSE YARD',sub:'Secure the perimeter',sky:[0x4f86d6,0xcfe0f2],sun:[0xfff0d0,3.2,[30,45,22]],fog:[0xb9cbe0,.012],floor:'concrete',ft:0xbdbdb8,wt:0x9aa0a8,ex:.95,max:6,rate:2.6,hp:1,acc:1,mix:{grunt:1},lamps:0,seed:11,dens:34,wall:'wall'},
- {name:'DUSK DOCKS',sub:'They come with the tide',sky:[0x2a3a72,0xff9658],sun:[0xff9a55,2.6,[-40,10,30]],fog:[0xc98a63,.016],floor:'asphalt',ft:0xa9a9ad,wt:0xa8a39a,ex:1,max:7,rate:2.3,hp:1.1,acc:1.1,mix:{grunt:3,rusher:1},lamps:0,seed:23,dens:36,wall:'brick'},
- {name:'NIGHT FACILITY',sub:'Lights out. Stay sharp',sky:[0x02050d,0x132240],sun:[0x7a9aff,.5,[10,40,-10]],fog:[0x0a1424,.022],floor:'tile',ft:0xc8ccd2,wt:0x8d96a2,ex:1.35,max:8,rate:2.0,hp:1.2,acc:1.15,mix:{grunt:3,rusher:2,marksman:1},lamps:5,seed:37,dens:38,wall:'wall'},
- {name:'DESERT RUINS',sub:'No shade. No mercy',sky:[0x3f86d8,0xf2dcae],sun:[0xffe6b0,3.6,[-20,60,40]],fog:[0xe6cd9d,.013],floor:'sand',ft:0xe0cfa8,wt:0xcab38a,ex:.9,max:9,rate:1.8,hp:1.3,acc:1.25,mix:{grunt:3,rusher:2,marksman:2,heavy:1},lamps:0,seed:51,dens:32,wall:'brick'},
- {name:'NEON ARENA',sub:'Final trial',sky:[0x04000b,0x2b0a45],sun:[0xff3fcc,.7,[-20,30,20]],fog:[0x14052a,.02],floor:'grid',ft:0xffffff,wt:0x7a6aa0,ex:1.5,max:10,rate:1.5,hp:1.5,acc:1.35,mix:{grunt:3,rusher:3,marksman:2,heavy:2},lamps:6,seed:77,dens:34,wall:'metal',neon:true}
+ {name:'DUSK DOCKS',sub:'They come with the tide',sky:[0x2a3a72,0xff9658],sun:[0xff9a55,2.6,[-40,10,30]],fog:[0xc98a63,.016],floor:'asphalt',ft:0xe2e2e6,wt:0xb8b2a8,ex:1.35,max:7,rate:2.5,hp:1.1,acc:1.0,mix:{grunt:3,rusher:1},lamps:0,seed:23,dens:36,wall:'brick'},
+ {name:'NIGHT FACILITY',sub:'Lights out. Stay sharp',sky:[0x02050d,0x132240],sun:[0x7a9aff,.5,[10,40,-10]],fog:[0x0a1424,.022],floor:'tile',ft:0xc8ccd2,wt:0x8d96a2,ex:1.35,max:8,rate:2.2,hp:1.15,acc:1.0,mix:{grunt:3,rusher:2,marksman:1},lamps:5,seed:37,dens:38,wall:'wall'},
+ {name:'DESERT RUINS',sub:'No shade. No mercy',sky:[0x3f86d8,0xf2dcae],sun:[0xffe6b0,3.6,[-20,60,40]],fog:[0xe6cd9d,.013],floor:'sand',ft:0xe0cfa8,wt:0xcab38a,ex:.9,max:8,rate:2.0,hp:1.2,acc:1.05,mix:{grunt:3,rusher:2,marksman:2,heavy:1},lamps:0,seed:51,dens:32,wall:'brick'},
+ {name:'NEON ARENA',sub:'Final trial',sky:[0x04000b,0x2b0a45],sun:[0xff3fcc,.7,[-20,30,20]],fog:[0x14052a,.02],floor:'grid',ft:0xffffff,wt:0x7a6aa0,ex:1.5,max:9,rate:1.8,hp:1.3,acc:1.1,mix:{grunt:3,rusher:3,marksman:2,heavy:2},lamps:6,seed:77,dens:34,wall:'metal',neon:true}
 ];
 const AR=44; // half arena
 const P={x:0,z:0,y:0,vx:0,vz:0,vy:0,yaw:0,pitch:0,hp:100,eye:1.7,crouch:0,ground:true,lastHit:-9,slide:0,hitR:.38,sprint:0,rp:0,ry:0,shake:0,fovK:0,coyote:0,step:0};
@@ -285,7 +285,7 @@ function makeBarrel(x,z){
 const gunRoot=new THREE.Group();gunScene.add(gunRoot);
 gunScene.add(new THREE.HemisphereLight(0xffffff,0x555555,.9));const gl1=new THREE.DirectionalLight(0xffffff,2.5);gl1.position.set(1,2,1);gunScene.add(gl1);
 const GM={metal:new THREE.MeshStandardMaterial({color:0x5b626b,metalness:.9,roughness:.32}),dark:new THREE.MeshStandardMaterial({color:0x2a2d33,metalness:.3,roughness:.6}),
- glove:new THREE.MeshStandardMaterial({color:0x1c1d20,roughness:.85}),sleeve:new THREE.MeshStandardMaterial({color:0x3a4a34,roughness:.9}),wood:new THREE.MeshStandardMaterial({color:0x6b4528,roughness:.55}),
+ glove:new THREE.MeshStandardMaterial({color:0x1c1d20,roughness:.85}),sleeve:new THREE.MeshStandardMaterial({color:0x23282b,roughness:.9}),wood:new THREE.MeshStandardMaterial({color:0x6b4528,roughness:.55}),
  acc:new THREE.MeshStandardMaterial({color:0xb2761c,metalness:.8,roughness:.35}),lens:new THREE.MeshStandardMaterial({color:0x2a60ff,metalness:1,roughness:.05,emissive:0x0a1a66,emissiveIntensity:.6}),red:new THREE.MeshBasicMaterial({color:0xff2020})};
 const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);par&&par.add(o);return o};
 const cyl=(r,l,m,x=0,y=0,z=0,par,seg=12)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,seg),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);par&&par.add(o);return o};
@@ -313,10 +313,10 @@ function setModel(id){for(const k in models)models[k].visible=false;if(!models[i
 
 // ================= enemies =================
 const ET={
- grunt:{hp:70,spd:3.3,sc:1,burst:[3,5],int:.13,gap:[1.1,2.4],dmg:7,spread:.04,bs:70,rng:50,react:[.35,.8],col:0x3d4a36,pref:[12,22],pel:1,pts:1},
+ grunt:{hp:70,spd:3.3,sc:1,burst:[3,5],int:.13,gap:[1.1,2.4],dmg:6,spread:.045,bs:70,rng:50,react:[.35,.8],col:0x3d4a36,pref:[12,22],pel:1,pts:1},
  rusher:{hp:55,spd:5.4,sc:.97,burst:[1,1],int:1.1,gap:[.8,1.4],dmg:4.5,spread:.1,bs:55,rng:16,react:[.25,.5],col:0x6b2a24,pref:[3,7],pel:6,pts:1},
- marksman:{hp:55,spd:2.7,sc:1,burst:[1,1],int:1,gap:[2.6,4],dmg:30,spread:.006,bs:140,rng:80,react:[.5,.9],col:0x2c3138,pref:[28,45],pel:1,pts:1,laser:1},
- heavy:{hp:230,spd:2.1,sc:1.22,burst:[10,16],int:.085,gap:[1.8,3],dmg:5,spread:.07,bs:65,rng:45,react:[.6,1],col:0x23262b,pref:[10,18],pel:1,pts:1,armor:.7}
+ marksman:{hp:55,spd:2.7,sc:1,burst:[1,1],int:1,gap:[2.6,4],dmg:24,spread:.008,bs:140,rng:80,react:[.5,.9],col:0x2c3138,pref:[28,45],pel:1,pts:1,laser:1},
+ heavy:{hp:230,spd:2.1,sc:1.22,burst:[8,12],int:.09,gap:[2,3.4],dmg:4,spread:.07,bs:65,rng:45,react:[.6,1],col:0x23262b,pref:[10,18],pel:1,pts:1,armor:.7}
 };
 const EG={torso:new THREE.BoxGeometry(.5,.54,.28),pelvis:new THREE.BoxGeometry(.4,.2,.25),vest:new THREE.BoxGeometry(.54,.4,.33),head:new THREE.SphereGeometry(.118,16,12),helmet:new THREE.SphereGeometry(.14,16,10,0,Math.PI*2,0,Math.PI*.55),
  thigh:new THREE.CapsuleGeometry(.08,.3,3,8),shin:new THREE.CapsuleGeometry(.065,.32,3,8),uarm:new THREE.CapsuleGeometry(.055,.2,3,8),farm:new THREE.CapsuleGeometry(.05,.2,3,8),boot:new THREE.BoxGeometry(.12,.09,.24),visor:new THREE.BoxGeometry(.2,.05,.06),
@@ -333,7 +333,7 @@ function buildEnemy(type){
   const pelvis=new THREE.Group();pelvis.position.y=.98;root.add(pelvis);eMesh(EG.pelvis,dark,pelvis);
   const spine=new THREE.Group();spine.position.y=.08;pelvis.add(spine);
   const torso=eMesh(EG.torso,cloth,spine,0,.3,0);eMesh(EG.vest,armor,spine,0,.33,.01);const pack=eMesh(EG.pack,armor,spine,0,.34,-.2);
-  eMesh(EG.neck,skin,spine,0,.62,0);const head=eMesh(EG.head,skin,spine,0,.74,0);const helmet=eMesh(EG.helmet,armor,spine,0,.76,0);eMesh(EG.visor,vis,spine,0,.755,.09);
+  eMesh(EG.neck,skin,spine,0,.62,0);const head=eMesh(EG.head,skin,spine,0,.74,0);const helmet=eMesh(EG.helmet,armor,spine,0,.76,0);eMesh(EG.visor,vis,spine,0,.755,.09);eMesh(new THREE.BoxGeometry(.36,.04,.02),vis,spine,0,.46,.17);eMesh(new THREE.BoxGeometry(.3,.04,.02),vis,spine,0,.5,-.29);
   const mkArm=sx=>{const sh=new THREE.Group();sh.position.set(sx*.33,.52,0);spine.add(sh);const ua=eMesh(EG.uarm,cloth,sh,0,-.15,0);const el=new THREE.Group();el.position.y=-.3;sh.add(el);const fa=eMesh(EG.farm,cloth,el,0,-.15,0);eMesh(new THREE.BoxGeometry(.07,.07,.07),dark,el,0,-.31,0);return {sh,el,ua,fa}};
   const aL=mkArm(-1),aR=mkArm(1);
   const rifle=new THREE.Group();rifle.position.set(0,.34,.2);spine.add(rifle);eMesh(EG.rifle,dark,rifle,0,0,.12);
@@ -352,7 +352,7 @@ function spawnEnemy(){
     if(Math.hypot(x-P.x,z-P.z)<26||grid[gi(x,z)])continue;
     const T=ET[type],m=buildEnemy(type),lv=G.level,sk=clamp(.2+lv*.08,0,1.6);
     const e={type,T,m,root:m.root,x,z,yaw:Math.atan2(P.x-x,P.z-z),hp:T.hp*G.L.hp*(1+.04*Math.floor((G.level-1)/5)*5),maxhp:0,state:'patrol',st:rr(0,2),path:[],pi:0,goal:null,rep:0,aw:0,mem:0,ls:{x:P.x,z:P.z},
-      react:rr(...T.react)/(.7+sk*.3),skill:clamp(.35+rnd()*.35+.04*G.level,.3,1.2)*G.L.acc,aggr:Math.random(),brave:Math.random(),cool:rr(.5,1.5),burst:0,fireT:0,strafe:Math.random()<.5?1:-1,sT:0,crouch:0,crouchT:0,
+      react:rr(...T.react)/(.7+sk*.3),skill:clamp((.3+rnd()*.3+.03*G.level)*G.L.acc,.25,.95),aggr:Math.random(),brave:Math.random(),cool:rr(.5,1.5),burst:0,fireT:0,strafe:Math.random()<.5?1:-1,sT:0,crouch:0,crouchT:0,
       ph:Math.random()*6,spd:0,aim:0,hitF:0,peek:0,bark:0,coverT:0,ai:'hold',aiT:0,lastDmgT:0,dmgRecent:0,dead:false,aimErr:1,flinch:0,aimT:0,laser:null,aimYaw:0};
     e.maxhp=e.hp;m.hit.forEach(h=>h.userData.enemy=e);scene.add(e.root);e.root.position.set(x,0,z);enemies.push(e);dyn.dirty=true;
     if(T.laser){e.laser=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(),new V3(0,0,1)]),new THREE.LineBasicMaterial({color:0xff2020,transparent:true,opacity:.0,blending:THREE.AdditiveBlending}));e.laser.frustumCulled=false;scene.add(e.laser)}
@@ -691,7 +691,7 @@ function update(dt){
   // enemies
   for(const e of [...enemies])updEnemy(e,dt);
   for(const e of enemies)if(e.rep<=0&&e.goal&&e.state==='patrol')e.rep=1;
-  const alive=enemies.length,want=Math.min(G.L.max+Math.floor(G.kills/18),G.L.max+3);
+  const alive=enemies.length,want=Math.min(G.L.max+Math.floor(G.kills/20),G.L.max+2);
   G.spT=(G.spT||0)-dt;if(G.spT<=0&&alive<want&&G.kills+alive<G.targetKills+4){spawnEnemy();G.spT=G.L.rate*rr(.6,1.2)}
   updProjs(dt);updPickups(dt);updCorpses(dt);
   P.shake=Math.max(0,P.shake-dt*4);FX.uniforms.ab.value=Math.max(0,FX.uniforms.ab.value-dt*6);
@@ -706,9 +706,9 @@ function updateCamera(dt){
   const sh=P.shake*.012;
   camera.position.set(P.x,P.y+eyeNow+by,P.z);
   camera.rotation.set(P.pitch+rr(-sh,sh)+Math.sin(GV.bob*.5)*.002*bobA,P.yaw+P.ry+rr(-sh,sh),(P.slide>0?.05:0)-(G.kb.KeyD?1:0)*.008+(G.kb.KeyA?1:0)*.008+rr(-sh,sh)*.5);
-  const baseFov=78+P.sprint*7,zoom=lerp(1,wd.zoom,G.adsT);
+  const pf=camera.aspect<1.2?clamp(1+(1.2-camera.aspect)*.55,1,1.4):1,baseFov=(78+P.sprint*7)*pf,zoom=lerp(1,wd.zoom,G.adsT);
   const fov=baseFov/zoom+GV.kick*.8;camera.fov=lerp(camera.fov,fov,.4);camera.updateProjectionMatrix();
-  gunCam.fov=lerp(62,id==='sniper'?20:48,G.adsT);gunCam.updateProjectionMatrix();
+  const ax=Math.min(1,camera.aspect/1.5);gunCam.fov=lerp(62+(1-ax)*22,id==='sniper'?20:48,G.adsT);gunCam.updateProjectionMatrix();
   sun.position.copy(camera.position).addScaledVector(sun.userData.dir,90);sun.target.position.copy(camera.position);sun.target.updateMatrixWorld();
   // gun transform
   GV.kick=Math.max(0,GV.kick-dt*9);GV.flash=Math.max(0,GV.flash-dt*14);GV.pump=Math.max(0,GV.pump-dt*3);GV.draw=Math.max(0,GV.draw-dt*3.2);
@@ -716,14 +716,15 @@ function updateCamera(dt){
   GV.swayX=lerp(GV.swayX,clamp(look.dx*0,0,0),.1);
   const rel=G.relT>0?Math.sin(GV.rel*Math.PI):0;
   const sp=Math.hypot(P.vx,P.vz),sprintK=P.sprint;
-  gunRoot.scale.setScalar(.8);const hipPos=new V3(.17,-.15,-.4),adsPos=id==='sniper'?new V3(0,-.095,-.5):new V3(0,-.075+(id==='shotgun'||id==='pistol'?-.012:0),-.38);
+  gunRoot.scale.setScalar(.68);const hipPos=new V3(.17,-.15,-.4),adsPos=id==='sniper'?new V3(0,-.095,-.5):new V3(0,-.075+(id==='shotgun'||id==='pistol'?-.012:0),-.38);
   const pos=hipPos.clone().lerp(adsPos,a);
-  pos.x+=bx*(1-a)*1.5+(-.08*sprintK);pos.y+=-by*(1-a)*1.2-.12*rel-.4*GV.draw-.05*sprintK;pos.z+=GV.kick*.05+.08*rel;
+  pos.x=pos.x*ax+.07*(1-ax)*(1-a);gunRoot.scale.setScalar(.68*(.6+.4*ax));pos.x+=bx*(1-a)*1.5+(-.08*sprintK);pos.y+=-by*(1-a)*1.2-.12*rel-.4*GV.draw-.05*sprintK;pos.z+=GV.kick*.05+.08*rel;
   gunRoot.position.copy(pos);
   gunRoot.rotation.set(GV.kick*.05-rel*.5+sprintK*.15,sprintK*.5-bx*.3,-rel*.3+bx*.4+sprintK*.2);
   if(ud.slide)ud.slide.position.z=-.03+GV.kick*.035*(GV.flash>.3?1:0);if(ud.pump)ud.pump.position.z=-.38+Math.sin(GV.pump*Math.PI)*.12*(id==='shotgun'&&GV.pump>.01?1:0);
   if(ud.mag)ud.mag.position.y=(id==='smg'?-.09:-.1)-rel*.1;
   if(ud.bolt)ud.bolt.position.z=.1+Math.sin(GV.pump*Math.PI)*.08;
+  mdl.visible=!(id==='sniper'&&a>.75);
   gunRoot.updateMatrixWorld(true);
   flashSpr.material.opacity=GV.flash;muzzleLight.intensity=Math.max(0,muzzleLight.intensity-dt*(GV.exp>0?3000:3500));GV.exp=Math.max(0,(GV.exp||0)-dt);
   $('scope').style.opacity=id==='sniper'&&a>.8?1:0;$('xh').style.opacity=a>.6?0:1;
