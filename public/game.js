@@ -411,7 +411,7 @@ function enemyFire(e){
   for(let p=0;p<T.pel;p++){
     const dir=tgt.clone().sub(pos).normalize();dir.x+=rr(-1,1)*err;dir.y+=rr(-1,1)*err*.8;dir.z+=rr(-1,1)*err;dir.normalize();
     const col=type2col(e.type);
-    const m2=new THREE.Mesh(bulGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.85}));const bs=e.type==='marksman'?2.2:1.4;m2.scale.set(bs,bs,e.type==='marksman'?3:2);m2.position.copy(pos);m2.lookAt(pos.clone().add(dir));scene.add(m2);
+    const m2=new THREE.Mesh(bulGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.6}));const bs=e.type==='marksman'?1.6:.9;m2.scale.set(bs,bs,e.type==='marksman'?2.4:1.5);m2.position.copy(pos);m2.lookAt(pos.clone().add(dir));scene.add(m2);
     projs.push({m:m2,pos:pos.clone(),vel:dir.multiplyScalar(T.bs*rr(.97,1.03)),dmg:T.dmg*(1+.02*G.level),life:2.2,from:{x:e.x,z:e.z}});
   }
   e.aimErr=Math.max(.45,e.aimErr*.93);e.an.fireKick=1;
