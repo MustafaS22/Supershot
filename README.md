@@ -1,6 +1,6 @@
 # Supershot
 WebGL (Three.js) arena FPS with an early-2000s military look. PC + mobile.
-- 5 operations (50 kills each, loops harder after 5), credit economy, explosive barrels, pickups
+- 5 operations (10 kills on level 1, +5 per level, loops harder after 5), credit economy, explosive barrels, pickups
 - 11 guns (M9, Desert Eagle, MP5, P90, M4, AK-47, M60, 870, AA-12, SVD, bolt sniper) with COD-style attachments: optics, muzzles, barrels, underbarrels, mags, stocks
 - 3D armory showroom: rotate the gun, buy attachments, build a 4-gun loadout
 - Ballistic bullets (gravity, muzzle velocity), physical brass/shotgun shells and dropped magazines

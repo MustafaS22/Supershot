@@ -28,7 +28,7 @@ const GRIPS={ar76:[[0,-.09,.115],[0,-.045,-.27]],m870:[[0,-.075,.1],[0,-.03,-.3]
 
 export function buildEnemyModel(type,theme){
   const root=new THREE.Group(),hit=[];
-  const camoMat=new THREE.MeshStandardMaterial({map:camo(theme),roughness:.9});
+  const camoMat=new THREE.MeshStandardMaterial({map:camo(theme),bumpMap:camo(theme),bumpScale:1.5,roughness:.92});
   const dark=new THREE.MeshStandardMaterial({color:type==='heavy'?0x2c3036:0x1d2024,roughness:.7,metalness:.15});
   const armor=new THREE.MeshStandardMaterial({color:type==='heavy'?0x3d424a:0x2a2f33,roughness:.55,metalness:.35});
   const skin=new THREE.MeshStandardMaterial({color:skinTones[(Math.random()*skinTones.length)|0],roughness:.7});
@@ -56,15 +56,26 @@ export function buildEnemyModel(type,theme){
   else if(type==='marksman'){helm=mesh(new THREE.SphereGeometry(.13,16,12),cloth,head,0,.015,-.01);helm.scale.set(1,1.05,1.05);mesh(G.gog,vis,head,0,.02,.095);for(let i=0;i<6;i++)mesh(new THREE.BoxGeometry(.03,.14,.01),cloth,chest,-.1+i*.04,.28,-.13)}
   else if(type==='heavy'){helm=mesh(new THREE.SphereGeometry(.14,16,12,0,Math.PI*2,0,Math.PI*.62),armor,head,0,.02,0);mesh(new THREE.BoxGeometry(.22,.16,.04),vis,head,0,-.01,.105);mesh(new THREE.BoxGeometry(.26,.04,.05),armor,head,0,.07,.08)}
   else{helm=mesh(G.helm,armor,head,0,.03,0);mesh(G.gog,vis,head,0,.015,.09);mesh(new THREE.BoxGeometry(.02,.04,.02),dark,head,0,.1,.09)}
+  {const strap=new THREE.MeshStandardMaterial({color:0x15171a,roughness:.9}),metalM=new THREE.MeshStandardMaterial({color:0x666b72,metalness:.8,roughness:.4}),mag=new THREE.MeshStandardMaterial({color:0x3a3d33,roughness:.6,metalness:.3});
+    mesh(new THREE.CylinderGeometry(.064,.074,.07,10),cloth,chest,0,.33,0);
+    mesh(new THREE.BoxGeometry(.075,.012,.01),dark,head,0,-.058,.094);
+    for(const sx of[-1,1]){mesh(new THREE.BoxGeometry(.012,.1,.012),strap,head,sx*.088,-.03,.02);mesh(new THREE.BoxGeometry(.012,.04,.03),skin,head,sx*.1,-.005,0);
+      mesh(new THREE.BoxGeometry(.075,.036,.2),armor,chest,sx*.12,.3,0).rotation.z=-sx*.25;mesh(new THREE.BoxGeometry(.04,.14,.1),dark,chest,sx*.2,.06,0);
+      mesh(new THREE.BoxGeometry(.02,.04,.2),strap,chest,sx*.07,.3,-.0)}
+    if(helm){mesh(new THREE.BoxGeometry(.045,.035,.03),metalM,head,0,.085,.1);mesh(new THREE.BoxGeometry(.075,.05,.04),strap,head,0,.04,-.125);for(const sx of[-1,1])mesh(new THREE.BoxGeometry(.01,.03,.08),metalM,head,sx*.11,.045,0)}
+    mesh(new THREE.BoxGeometry(.42,.08,.27),dark,abd,0,.06,0);
+    for(const x of[-.12,-.04,.04,.12])mesh(new THREE.BoxGeometry(.045,.02,.03),mag,chest,x,.08,.168);
+    mesh(new THREE.BoxGeometry(.05,.1,.04),dark,chest,.17,.27,-.04);mesh(new THREE.CylinderGeometry(.004,.004,.14,5),dark,chest,.17,.37,-.04);
+    mesh(new THREE.BoxGeometry(.1,.12,.06),dark,pelvis,-.19,-.04,-.05);mesh(new THREE.BoxGeometry(.14,.06,.05),strap,pelvis,0,.0,-.14)}
   hit.push(hm);if(helm)hit.push(helm);
   hm.userData.part='h';if(helm)helm.userData.part='h';torso.userData.part='t';vest.userData.part='t';
   // arms (IK groups)
   const mkArm=sx=>{const up=new THREE.Group();up.position.set(sx*.21,.27,0);chest.add(up);const ua=mesh(G.uarm,camoMat,up,0,-.16,0);const lo=new THREE.Group();lo.position.y=-.31;up.add(lo);const fa=mesh(G.farm,camoMat,lo,0,-.14,0);const hd=mesh(G.hand,dark,lo,0,-.3,0);
-    mesh(new THREE.SphereGeometry(.06,8,6),armor,up,0,0,0);[ua,fa,hd].forEach(m=>{m.userData.part='t';hit.push(m)});return {up,lo}};
+    mesh(new THREE.SphereGeometry(.06,8,6),armor,up,0,0,0);mesh(new THREE.SphereGeometry(.052,8,6),armor,lo,0,0,-.02);mesh(new THREE.CylinderGeometry(.05,.05,.04,8),dark,lo,0,-.255,0);mesh(new THREE.BoxGeometry(.055,.02,.05),dark,lo,0,-.335,.025);mesh(new THREE.BoxGeometry(.05,.07,.012),armor,up,sx*.055,-.02,0).rotation.z=sx*.3;[ua,fa,hd].forEach(m=>{m.userData.part='t';hit.push(m)});return {up,lo}};
   const aR=mkArm(1),aL=mkArm(-1);
   // legs (IK groups)
-  const mkLeg=sx=>{const up=new THREE.Group();up.position.set(sx*.1,-.04,0);pelvis.add(up);const th=mesh(G.thigh,camoMat,up,0,-.22,0);const lo=new THREE.Group();lo.position.y=-.44;up.add(lo);const sh=mesh(G.shin,camoMat,lo,0,-.22,0);mesh(G.knee,armor,lo,0,.0,.06);
-    const ft=new THREE.Group();ft.position.y=-.44;lo.add(ft);mesh(G.boot,dark,ft,0,.0,.05);[th,sh].forEach(m=>{m.userData.part='l';hit.push(m)});return {up,lo,ft}};
+  const mkLeg=sx=>{const up=new THREE.Group();up.position.set(sx*.1,-.04,0);pelvis.add(up);const th=mesh(G.thigh,camoMat,up,0,-.22,0);const lo=new THREE.Group();lo.position.y=-.44;up.add(lo);const sh=mesh(G.shin,camoMat,lo,0,-.22,0);mesh(G.knee,armor,lo,0,.0,.065).scale.set(1.15,1.2,1.3);mesh(new THREE.BoxGeometry(.06,.1,.09),dark,up,sx*.085,-.2,0);mesh(new THREE.CylinderGeometry(.056,.062,.12,8),dark,lo,0,-.38,0);
+    const ft=new THREE.Group();ft.position.y=-.44;lo.add(ft);mesh(G.boot,dark,ft,0,.0,.05);mesh(new THREE.BoxGeometry(.118,.028,.29),new THREE.MeshStandardMaterial({color:0x0c0d0e,roughness:.95}),ft,0,-.045,.05);mesh(new THREE.BoxGeometry(.09,.012,.1),new THREE.MeshStandardMaterial({color:0x2a2c30,roughness:.8}),ft,0,.044,.1);[th,sh].forEach(m=>{m.userData.part='l';hit.push(m)});return {up,lo,ft}};
   const lL=mkLeg(-1),lR=mkLeg(1);
   [torso,vest].forEach(m=>hit.push(m));if(pack){pack.userData.part='t';hit.push(pack)}
   // weapon
@@ -88,7 +99,7 @@ export function ik(up,lo,target,L1,L2,pole){
   _q.setFromUnitVectors(DOWN,d2);lo.quaternion.copy(_q2.copy(up.quaternion).invert().multiply(_q));
 }
 const POLE_ARM_R=new V3(.6,-1,-.25),POLE_ARM_L=new V3(-.6,-1,-.25),POLE_LEG=new V3(0,0,1);
-const t1=new V3(),t2=new V3(),t3=new V3(),qa=new Q(),qb=new Q();
+const AX=new V3(1,0,0);const t1=new V3(),t2=new V3(),t3=new V3(),qa=new Q(),qb=new Q();
 
 // st: {ph,lvx,lvz,sp,crouch,aim,pitch,headYaw,flinch,flinchDir,reload,lean,fire,hitHead}
 export function poseEnemy(m,st,dt){
@@ -100,6 +111,7 @@ export function poseEnemy(m,st,dt){
   m.abd.rotation.set(lean*.5+c*.25+(st.flinch>0?-.18*st.flinch*3:0),Math.sin(ph)*.08*Math.min(1,sp/3)+.12*a,0);
   m.chest.rotation.set(lean*.5+c*.15+st.pitch*.6+Math.sin(st.t*1.7)*.008,Math.sin(ph)*.08*Math.min(1,sp/3)*.5+.08*a,Math.sin(st.t*1.2)*.01+(st.flinch>0?st.flinchDir*st.flinch*.4:0));
   m.head.rotation.set(-st.pitch*.4-(lean+c*.2)*.7+(st.hitHead>0?-.4*st.hitHead*3:0),clampN(st.headYaw-0*0,-1.1,1.1),0);
+  {const br=Math.sin(st.t*1.9)*(1-Math.min(1,sp*.5));m.chest.scale.set(1+br*.008,1+br*.014,1+br*.01);m.chest.rotation.x+=br*.006}
   // weapon pose
   const hold=m.holder;const rel=st.reload,rk=rel>0?Math.sin(rel*Math.PI):0;
   const lowPos=t1.set(.1,.0,.17),hiPos=t2.set(.07+.0,.21,.2-.01*(m.gs-.8));
@@ -129,6 +141,7 @@ export function poseEnemy(m,st,dt){
     ik(leg.up,leg.lo,t2,.44,.44,POLE_LEG);
     // flat foot
     qa.copy(leg.up.quaternion).multiply(leg.lo.quaternion).invert();leg.ft.quaternion.copy(qa);
+    if(v>.3){const roll=-.3*up+.4*Math.max(0,-sw)*(1-up);qb.setFromAxisAngle(AX,roll);leg.ft.quaternion.multiply(qb)}
   }
 }
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
