@@ -1,6 +1,6 @@
 # Supershot
 
-Try it at: supershot.relay-mustafas22.workers.dev
+Try it at: https://supershot.relay-mustafas22.workers.dev
 
 WebGL (Three.js) arena FPS with an early-2000s military look. PC + mobile.
 - 5 operations (10 kills on level 1, +5 per level, loops harder after 5), credit economy, explosive barrels, pickups
