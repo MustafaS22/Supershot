@@ -4,7 +4,8 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {WDEF,WORDER,SLOTS,ATT,options,defAtt,computeStats,ratings,M as GM,buildGun,GRIPS} from './weapons.js';
+import {WDEF,WORDER,SLOTS,ATT,options,defAtt,computeStats,ratings,M as GM,buildGun,GRIPS,loadGunModels} from './weapons.js';
+await loadGunModels();
 import {buildEnemyModel,ik,poseEnemy,deadPose} from './enemy-model.js';
 
 const $=id=>document.getElementById(id);
@@ -324,7 +325,7 @@ function spawnCasing(cal,pos,vel){
   while(casings.length>170){const c=casings.shift();scene.remove(c.m)}
 }
 function dropMag(mesh){
-  if(!mesh)return;const mw=camera.matrixWorld.clone().multiply(mesh.matrixWorld);const m=new THREE.Mesh(mesh.geometry,mesh.material);
+  if(!mesh)return;const mw=camera.matrixWorld.clone().multiply(mesh.matrixWorld);const m=new THREE.Mesh(mesh.geometry,mesh.userData.realMat||mesh.material);
   mw.decompose(m.position,m.quaternion,m.scale);scene.add(m);const d=new V3(.6,-.4,.3).applyQuaternion(camera.quaternion);
   casings.push({m,vel:d,spin:new V3(rr(-4,4),rr(-3,3),rr(-4,4)),rest:false,t:0,r:.05,kind:'m'});
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const V3=THREE.Vector3;
 
 // ---------------- data ----------------
@@ -364,7 +365,7 @@ function addMag(g,id){
 }
 
 export function buildGun(id,att){
-  att=att||defAtt(id);const g=BUILD[id]();const U=g.userData;U.id=id;U.sight=U.rail;U.sightZ=U.sightZ??.1;
+  att=att||defAtt(id);const g=BUILD[id]();const U=g.userData;useModel(id,g);U.id=id;U.sight=U.rail;U.sightZ=U.sightZ??.1;
   U.pts.muzzle=U.muzzle.clone();
   addBarrel(g,att.barrel);addOptic(g,att.optic);addMuzzle(g,att.muzzle);addUnder(g,att.under);addMag(g,att.mag);
   g.traverse(o=>{o.castShadow=false});
@@ -372,5 +373,35 @@ export function buildGun(id,att){
   return g;
 }
 export const GUN_FAMILIES=BUILD;
+
+// ---------------- Meshy GLB models (untextured geometry, in-game materials) ----------------
+// rot: Y rotation (rad) that points the muzzle to -Z; fit: length scale tweak; dy/dz: offsets (m, before scale)
+const woodAk=(t,y)=>t>.69||(t>.58&&t<.7&&y<.5)||(t>.2&&t<.43&&y<.78);
+export const GLB_CFG={m9:{file:'m9.glb',rot:-Math.PI/2,mat:'blue'},ar76:{file:'m4.glb',rot:-Math.PI/2,mat:'blue',dz:-.04},ka47:{file:'ak47.glb',rot:-Math.PI/2,mat:'blue',wood:woodAk,dz:-.03}};
+const MODELS={};
+const MESHY_MAT={
+ blue:new THREE.MeshStandardMaterial({color:0x2c3036,metalness:.85,roughness:.38,bumpMap:noiseBump,bumpScale:.5}),
+ paint:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.5,bumpMap:noiseBump,bumpScale:.5}),
+ wood:new THREE.MeshStandardMaterial({color:0x6a4a2e,metalness:.05,roughness:.55,bumpMap:noiseBump,bumpScale:.5})
+};
+export async function loadGunModels(){
+  const ld=new GLTFLoader();
+  await Promise.all(Object.entries(GLB_CFG).map(([id,c])=>new Promise(res=>ld.load('./models/'+c.file,g=>{
+    g.scene.traverse(o=>{if(!o.isMesh)return;o.geometry.computeVertexNormals();o.material=MESHY_MAT[c.mat||'blue'];
+      if(c.wood){const ps=o.geometry.attributes.position;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox,col=new Float32Array(ps.count*3),m=new THREE.Color().setHex(0x2a2d32,THREE.SRGBColorSpace),w=new THREE.Color().setHex(0x7a5230,THREE.SRGBColorSpace),mc=null;
+        for(let i=0;i<ps.count;i++){const t=(ps.getX(i)-b.min.x)/(b.max.x-b.min.x),y=(ps.getY(i)-b.min.y)/(b.max.y-b.min.y),k=c.wood(t,y)?w:m;col[i*3]=k.r;col[i*3+1]=k.g;col[i*3+2]=k.b}
+        o.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));o.material=MESHY_MAT.paint}});MODELS[id]=g.scene;res()},undefined,()=>res()))));
+}
+function useModel(id,g){
+  const src=MODELS[id];if(!src)return;const c=GLB_CFG[id];
+  g.updateMatrixWorld(true);const pb=new THREE.Box3().setFromObject(g),ps=pb.getSize(new V3()),pc=pb.getCenter(new V3());
+  const inner=src.clone(true),rot=new THREE.Group();rot.add(inner);rot.rotation.y=c.rot||0;rot.updateMatrixWorld(true);
+  const mb=new THREE.Box3().setFromObject(rot),ms=mb.getSize(new V3()),mc=mb.getCenter(new V3());
+  const k=ps.z/ms.z*(c.fit||1),w=new THREE.Group();w.add(rot);w.scale.setScalar(k);
+  w.position.set(pc.x-mc.x*k,(g.userData.rail||pb.max.y)+.004-mb.max.y*k+(c.dy||0),pc.z-mc.z*k+(c.dz||0));
+  g.traverse(o=>{if(o.isMesh){o.userData.realMat=o.material;o.material=HIDE}});
+  w.traverse(o=>{if(o.isMesh)o.userData.glb=1});g.add(w);
+}
+const HIDE=new THREE.MeshBasicMaterial({visible:false});
 
 export const GRIPS={m9:[[0,-.078,.07],[-.012,-.095,.075]],de50:[[0,-.078,.07],[-.014,-.095,.075]],vx9:[[0,-.09,.1],[0,-.05,-.22]],pdw57:[[0,-.06,.03],[0,-.03,-.17]],ar76:[[0,-.09,.115],[0,-.05,-.27]],ka47:[[0,-.09,.11],[0,-.04,-.3]],mg60:[[0,-.09,.14],[0,-.07,-.42]],m870:[[0,-.075,.1],[0,-.03,-.3]],sg12:[[0,-.08,.11],[0,-.05,-.28]],dmr14:[[0,-.08,.11],[0,-.03,-.32]],kr50:[[0,-.07,.11],[0,-.04,-.34]]};
