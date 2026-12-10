@@ -23,7 +23,7 @@ const G={
 const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;if(p)p.add(o);return o};
 const skinTones=[0xe3b48f,0xc58c5f,0x8d5a3a,0xf1c9a5,0x6b4328];
 
-const GUNFOR={grunt:['ar76',.86],rusher:['m870',.86],marksman:['kr50',.74],heavy:['mg60',.8]};
+const GUNFOR={grunt:['ar76',.86],rusher:['m870',.86],marksman:['kr50',.74],heavy:['mg60',.8],shield:['ar76',.7]};
 const GRIPS={ar76:[[0,-.09,.115],[0,-.045,-.27]],m870:[[0,-.075,.1],[0,-.03,-.3]],kr50:[[0,-.07,.11],[0,-.04,-.34]],mg60:[[0,-.09,.13],[0,-.07,-.4]]};
 
 export function buildEnemyModel(type,theme){
@@ -32,7 +32,7 @@ export function buildEnemyModel(type,theme){
   const dark=new THREE.MeshStandardMaterial({color:type==='heavy'?0x2c3036:0x1d2024,roughness:.7,metalness:.15});
   const armor=new THREE.MeshStandardMaterial({color:type==='heavy'?0x3d424a:0x2a2f33,roughness:.55,metalness:.35});
   const skin=new THREE.MeshStandardMaterial({color:skinTones[(Math.random()*skinTones.length)|0],roughness:.7});
-  const vis=new THREE.MeshStandardMaterial({color:0x080808,emissive:theme===4?0x00e5ff:type==='marksman'?0xff3010:type==='rusher'?0xff8a00:0x3a6a50,emissiveIntensity:type==='heavy'||theme===2||theme===4?1.8:.5});
+  const vis=new THREE.MeshStandardMaterial({color:0x080808,emissive:theme===4?0x00e5ff:type==='marksman'?0xff3010:type==='rusher'?0xff1a1a:0x3a6a50,emissiveIntensity:type==='heavy'||theme===2||theme===4?1.8:.5});
   const cloth=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(Math.random(),.25,.22),roughness:.95});
   const mats=[camoMat,skin,armor,dark,cloth];
   // pelvis
@@ -82,6 +82,8 @@ export function buildEnemyModel(type,theme){
   const [gid,gs]=GUNFOR[type],gun=buildGun(gid);gun.scale.setScalar(gs);gun.traverse(o=>{o.castShadow=true});
   const wrap=new THREE.Group();wrap.rotation.y=Math.PI;wrap.add(gun);const holder=new THREE.Group();holder.add(wrap);chest.add(holder);
   const sc=type==='heavy'?1.14:type==='marksman'?1.0:type==='rusher'?.98:1;root.scale.setScalar(sc*(.97+Math.random()*.06));
+  if(type==='shield'){const sm=new THREE.Mesh(new THREE.BoxGeometry(.95,1.0,.05),new THREE.MeshStandardMaterial({color:0x5ab4ff,metalness:.2,roughness:.08,transparent:true,opacity:.5,emissive:0x0a5a9a,emissiveIntensity:.9}));sm.position.set(0,.98,.52);sm.userData.part='shield';root.add(sm);hit.push(sm);
+    const fm=new THREE.MeshStandardMaterial({color:0x1b1f26,metalness:.6,roughness:.4});for(const [w,h,x,y] of [[1,.07,0,.5],[1,.07,0,1.46],[.07,1,-.5,.98],[.07,1,.5,.98]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.08),fm);b.position.set(x,y,.52);root.add(b)}}
   return {root,pelvis,abd,chest,head,neck,aR,aL,lL,lR,holder,gun,gripR:new V3(...GRIPS[gid][0]).multiplyScalar(gs).multiply(new V3(-1,1,-1)),gripL:new V3(...GRIPS[gid][1]).multiplyScalar(gs).multiply(new V3(-1,1,-1)),gs,hit,mats,vis,type,
     // muzzle in chest frame for firing (computed in pose)
     muzzleLocal:gun.userData.muzzle.clone().multiplyScalar(gs).multiply(new V3(-1,1,-1))};

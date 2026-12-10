@@ -386,11 +386,11 @@ const MESHY_MAT={
 };
 export async function loadGunModels(){
   const ld=new GLTFLoader();
-  await Promise.all(Object.entries(GLB_CFG).map(([id,c])=>new Promise(res=>ld.load('./models/'+c.file,g=>{
+  await Promise.race([new Promise(r=>setTimeout(r,7000)),Promise.all(Object.entries(GLB_CFG).map(([id,c])=>new Promise(res=>ld.load('./models/'+c.file,g=>{
     g.scene.traverse(o=>{if(!o.isMesh)return;o.geometry.computeVertexNormals();o.material=MESHY_MAT[c.mat||'blue'];
       if(c.wood){const ps=o.geometry.attributes.position;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox,col=new Float32Array(ps.count*3),m=new THREE.Color().setHex(0x2a2d32,THREE.SRGBColorSpace),w=new THREE.Color().setHex(0x7a5230,THREE.SRGBColorSpace),mc=null;
         for(let i=0;i<ps.count;i++){const t=(ps.getX(i)-b.min.x)/(b.max.x-b.min.x),y=(ps.getY(i)-b.min.y)/(b.max.y-b.min.y),k=c.wood(t,y)?w:m;col[i*3]=k.r;col[i*3+1]=k.g;col[i*3+2]=k.b}
-        o.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));o.material=MESHY_MAT.paint}});MODELS[id]=g.scene;res()},undefined,()=>res()))));
+        o.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));o.material=MESHY_MAT.paint}});MODELS[id]=g.scene;res()},undefined,()=>res()))))]);
 }
 function useModel(id,g){
   const src=MODELS[id];if(!src)return;const c=GLB_CFG[id];
