@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {buildGun} from './weapons.js';
+import {hasChar,makeSkinned} from './charmesh.js';
 const V3=THREE.Vector3,Q=THREE.Quaternion;
 const DOWN=new V3(0,-1,0);
 
@@ -23,10 +24,30 @@ const G={
 const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;if(p)p.add(o);return o};
 const skinTones=[0xe3b48f,0xc58c5f,0x8d5a3a,0xf1c9a5,0x6b4328];
 
-const GUNFOR={grunt:['ar76',.86],rusher:['m870',.86],marksman:['kr50',.74],heavy:['mg60',.8],shield:['ar76',.7]};
+const GUNFOR={grunt:['ar76',.86],rusher:['m870',.86],marksman:['kr50',.74],heavy:['mg60',.8],shield:['ar76',.7],player:['ar76',.86]};
 const GRIPS={ar76:[[0,-.09,.115],[0,-.045,-.27]],m870:[[0,-.075,.1],[0,-.03,-.3]],kr50:[[0,-.07,.11],[0,-.04,-.34]],mg60:[[0,-.09,.13],[0,-.07,-.4]]};
 
+function buildChar(type,theme){
+  const body=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.12,envMapIntensity:.9});
+  const vis=new THREE.MeshStandardMaterial({color:0x080808,emissive:theme===4?0x00e5ff:type==='marksman'?0xff3010:type==='rusher'?0xff1a1a:0x3a6a50,emissiveIntensity:type==='heavy'||theme===2||theme===4?2.2:1.1});
+  body.userData.gk=type==='rusher'?.12:.22;
+  const r=makeSkinned(type,body),{root,pelvis,abd,chest,head,neck,aR,aL,lL,lR}=r,hit=[];
+  // visor / optic overlay on head bone
+  if(type==='marksman'){const o=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),vis);o.position.set(.03,.015,.12);head.add(o)}
+  else if(type==='heavy'){const o=new THREE.Mesh(new THREE.BoxGeometry(.2,.035,.03),vis);o.position.set(0,-.025,.13);head.add(o)}
+  else{const o=new THREE.Mesh(new THREE.BoxGeometry(.15,.04,.03),vis);o.position.set(0,.012,.115);head.add(o)}
+  // invisible hitboxes synced to bones (fast raycast, fair headshots) — never ray the skinned mesh
+  const hm=new THREE.MeshBasicMaterial({visible:false});
+  const box=(geo,bone,part,x,y,z)=>{const m=new THREE.Mesh(geo,hm);m.position.set(x,y,z);m.userData.part=part;m.castShadow=false;bone.add(m);hit.push(m);return m};
+  box(new THREE.SphereGeometry(.125,10,8),head,'h',0,.02,0).scale.set(.95,1.15,1.05);
+  box(new THREE.BoxGeometry(.42,.34,.26),chest,'t',0,.14,0);box(new THREE.BoxGeometry(.34,.2,.22),abd,'t',0,.06,0);box(new THREE.BoxGeometry(.34,.18,.22),pelvis,'t',0,0,0);
+  for(const a of [aR,aL]){box(new THREE.CapsuleGeometry(.065,.22,2,6),a.up.parent===chest?a.up:a.up,'t',0,-.16,0);box(new THREE.CapsuleGeometry(.055,.2,2,6),a.lo,'t',0,-.16,0)}
+  for(const l of [lL,lR]){box(new THREE.CapsuleGeometry(.09,.3,2,6),l.up,'l',0,-.22,0);box(new THREE.CapsuleGeometry(.07,.3,2,6),l.lo,'l',0,-.22,0)}
+  return finish(type,{root,pelvis,abd,chest,head,neck,aR,aL,lL,lR,hit,mats:[body],vis});
+}
+
 export function buildEnemyModel(type,theme){
+  if(hasChar(type))return buildChar(type,theme);
   const root=new THREE.Group(),hit=[];
   const camoMat=new THREE.MeshStandardMaterial({map:camo(theme),bumpMap:camo(theme),bumpScale:1.5,roughness:.92});
   const dark=new THREE.MeshStandardMaterial({color:type==='heavy'?0x2c3036:0x1d2024,roughness:.7,metalness:.15});
@@ -78,8 +99,13 @@ export function buildEnemyModel(type,theme){
     const ft=new THREE.Group();ft.position.y=-.44;lo.add(ft);mesh(G.boot,dark,ft,0,.0,.05);mesh(new THREE.BoxGeometry(.118,.028,.29),new THREE.MeshStandardMaterial({color:0x0c0d0e,roughness:.95}),ft,0,-.045,.05);mesh(new THREE.BoxGeometry(.09,.012,.1),new THREE.MeshStandardMaterial({color:0x2a2c30,roughness:.8}),ft,0,.044,.1);[th,sh].forEach(m=>{m.userData.part='l';hit.push(m)});return {up,lo,ft}};
   const lL=mkLeg(-1),lR=mkLeg(1);
   [torso,vest].forEach(m=>hit.push(m));if(pack){pack.userData.part='t';hit.push(pack)}
+  return finish(type,{root,pelvis,abd,chest,head,neck,aR,aL,lL,lR,hit,mats,vis});
+}
+
+let _go=null;
+function finish(type,{root,pelvis,abd,chest,head,neck,aR,aL,lL,lR,hit,mats,vis}){
   // weapon
-  const [gid,gs]=GUNFOR[type],gun=buildGun(gid);gun.scale.setScalar(gs);gun.traverse(o=>{o.castShadow=true});
+  const [gid0,gs]=GUNFOR[type],gid=_go||gid0,gun=buildGun(gid);gun.scale.setScalar(gs);gun.traverse(o=>{o.castShadow=true});
   const wrap=new THREE.Group();wrap.rotation.y=Math.PI;wrap.add(gun);const holder=new THREE.Group();holder.add(wrap);chest.add(holder);
   const sc=type==='heavy'?1.14:type==='marksman'?1.0:type==='rusher'?.98:1;root.scale.setScalar(sc*(.97+Math.random()*.06));
   if(type==='shield'){const sm=new THREE.Mesh(new THREE.BoxGeometry(.95,1.0,.05),new THREE.MeshStandardMaterial({color:0x5ab4ff,metalness:.2,roughness:.08,transparent:true,opacity:.5,emissive:0x0a5a9a,emissiveIntensity:.9}));sm.position.set(0,.98,.52);sm.userData.part='shield';root.add(sm);hit.push(sm);
@@ -168,3 +194,16 @@ export function deadPose(m,k,variant,seedv){
     flop(m.lL.up,-1.3*k1,-.1);flop(m.lR.up,-1.3*k1,.1);m.lL.lo.rotation.set(2.4*k1,0,0);m.lR.lo.rotation.set(2.4*k1,0,0);
     flop(m.aR.up,-.6*k1,-.5*k2);flop(m.aL.up,-.6*k1,.5*k2);m.head.rotation.x=.4*k2;}
 }
+
+// Full player body (third-person rig): used for shadows, reflections/mirrors and future multiplayer. Invisible to the FPS camera but still casts shadows.
+export function buildPlayerBody(gunId){
+  _go=GRIPS[gunId]?gunId:'ar76';let m;try{m=buildEnemyModel('player',0)}finally{_go=null}
+  m.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&!o.userData.part)o.material=Array.isArray(o.material)?o.material.map(x=>x.clone()):o.material.clone()}); // own materials: never touch shared gun mats
+  m.root.rotation.order='YXZ';m.root.scale.setScalar(1);m.gunId=gunId;setBodyVisible(m,false);return m;
+}
+// v=true: render normally (mirror pass / cutscene). v=false: hidden from view, shadow only.
+export function setBodyVisible(m,v){
+  m.root.traverse(o=>{if(!o.isMesh||o.userData.part)return;for(const mat of [].concat(o.material)){mat.colorWrite=v;mat.depthWrite=v}});
+  m.shown=v;
+}
+export function disposeBody(m){m.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()});m.root.parent&&m.root.parent.remove(m.root)}

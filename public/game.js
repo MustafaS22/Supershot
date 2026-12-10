@@ -5,8 +5,9 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {WDEF,WORDER,SLOTS,ATT,options,defAtt,computeStats,ratings,M as GM,buildGun,GRIPS,loadGunModels} from './weapons.js';
-await loadGunModels();
-import {buildEnemyModel,ik,poseEnemy,deadPose} from './enemy-model.js';
+await loadGunModels();await loadCharModels();
+import {buildEnemyModel,ik,poseEnemy,deadPose,buildPlayerBody,setBodyVisible,disposeBody} from './enemy-model.js';
+import {loadCharModels,makeArm} from './charmesh.js';
 
 const $=id=>document.getElementById(id);
 const touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
@@ -489,17 +490,26 @@ const flashSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex,transpare
 const muzzleLight=new THREE.PointLight(0xffaa44,0,16,2);scene.add(muzzleLight);
 const GV={kick:0,kickT:0,bob:0,rel:0,flash:0,cyc:0,draw:1,swx:0,swy:0,svx:0,svy:0,lean:0,lt:0,breath:0,exp:0,roll:0,tilt:0};
 let vm=null;
-const sleeveG=new THREE.CapsuleGeometry(.036,.26,3,8),foreG=new THREE.CapsuleGeometry(.03,.24,3,8),handG=new THREE.BoxGeometry(.062,.05,.085);
+const sleeveG=new THREE.CapsuleGeometry(.037,.27,4,10),foreG=new THREE.CapsuleGeometry(.031,.25,4,10);
+const gloveM=new THREE.MeshStandardMaterial({color:0x1b1c1f,roughness:.8,metalness:.05}),padM=new THREE.MeshStandardMaterial({color:0x26282c,roughness:.6,metalness:.3}),cuffM=new THREE.MeshStandardMaterial({color:0x111214,roughness:.9});
+const fingG=new THREE.CapsuleGeometry(.0085,.045,2,6),palmG=new THREE.BoxGeometry(.06,.028,.075),knuG=new THREE.BoxGeometry(.062,.016,.02),cuffG=new THREE.CylinderGeometry(.034,.038,.04,10),padG=new THREE.BoxGeometry(.05,.03,.05);
+const armMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.1});armMat.userData.sleeveMat=new THREE.MeshStandardMaterial({color:0x2f3d27,roughness:.9});
 function mkArm(sx){
+  const sk=makeArm(sx,armMat);if(sk)return sk;
   const up=new THREE.Group(),lo=new THREE.Group();lo.position.y=-.3;up.add(lo);
-  const a=new THREE.Mesh(sleeveG,GM.sleeve);a.position.y=-.15;up.add(a);const f=new THREE.Mesh(foreG,GM.sleeve);f.position.y=-.13;lo.add(f);
-  const h=new THREE.Mesh(handG,GM.glove);h.position.y=-.28;lo.add(h);
+  const M=(g,m,p,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  M(sleeveG,GM.sleeve,up,0,-.15,0);M(foreG,GM.sleeve,lo,0,-.13,0);M(padG,padM,up,0,.0,-.03);
+  M(cuffG,cuffM,lo,0,-.235,0);
+  const hand=new THREE.Group();hand.position.y=-.29;lo.add(hand);
+  M(palmG,gloveM,hand,0,0,.02);M(knuG,padM,hand,0,.012,.062);
+  for(let i=0;i<4;i++){const f=M(fingG,gloveM,hand,(i-1.5)*.0155,-.004,.065);f.rotation.x=1.2;f.position.y=-.012;f.position.z=.07}
+  const th=M(fingG,gloveM,hand,-sx*.036,-.004,.02);th.rotation.z=sx*.9;th.rotation.x=.5;
   return {up,lo};
 }
 function buildVM(id){
-  if(vm)gunRoot.remove(vm.g);
+  if(vm){gunRoot.remove(vm.g);for(const a of [vm.aR,vm.aL])a.mesh?.skeleton.dispose()}
   const gun=buildGun(id,attOf(id)),g=new THREE.Group();g.add(gun);
-  const aR=mkArm(1),aL=mkArm(-1);aR.up.position.set(.2,-.34,.46);aL.up.position.set(-.24,-.36,.4);g.add(aR.up,aL.up);
+  const aR=mkArm(1),aL=mkArm(-1);aR.up.position.set(.2,-.34,.46);aL.up.position.set(-.24,-.36,.4);g.add(aR.up,aL.up);if(aR.mesh)g.add(aR.mesh,aL.mesh);
   const d=WDEF[id];g.scale.setScalar(d.vs);gunRoot.add(g);
   vm={g,gun,U:gun.userData,aR,aL,id,vs:d.vs,magRest:gun.userData.mag?gun.userData.mag.position.clone():null,gR:new V3(...GRIPS[id][0]),gL:new V3(...GRIPS[id][1]),poleR:new V3(.7,-1,.2),poleL:new V3(-.7,-1,.1),tgt:new V3(),dropped:false,att:attOf(id),scoped:ST[id].zoom>=2.5};
   const ss=vm.U.sight||vm.U.rail||.06;vm.sightY=ss;
@@ -534,10 +544,12 @@ function updateVM(dt,P_,a,sprintK,bx,by){
   if(rel>0){const well=_mw.set(0,(U.mag?U.mag.position.y:-.08)-.02,(U.mag?U.mag.position.z:0));
     if(rel<.2){fl.lerp(well,rel/.2)}else if(rel<.4){fl.copy(well);fl.y-=.16*Math.sin((rel-.2)/.2*Math.PI*.5);fl.x+=.05}else if(rel<.7){const t=(rel-.4)/.3;fl.copy(well);fl.y-=.16*(1-t);fl.x+=.05*(1-t)}else if(rel<.9){fl.lerp(v.gL,(rel-.7)/.2).addScaledVector(well,0)}
     if(rel>=.7&&rel<.9){const t=(rel-.7)/.2;fl.copy(well).lerp(v.gL,t)}}
-  ik(v.aR.up,v.aR.lo,_tr.copy(v.gR),.3,.27,v.poleR);ik(v.aL.up,v.aL.lo,fl,.3,.27,v.poleL);
+  const pis=WDEF[v.id].cls==='pistol',hk=pis?.8:1;if(v.aR.fm){v.aR.fm.scale.set(hk,hk,hk);v.aL.fm.scale.set(-hk,hk,hk)}
+  _tr.copy(v.gR).add(pis?HPIS_R:HOFF_R);fl.add(pis?HPIS_L:HOFF_L);
+  ik(v.aR.up,v.aR.lo,_tr,.3,.27,v.poleR);ik(v.aL.up,v.aL.lo,fl,.3,.27,v.poleL);
   const sc=v.scoped&&a>.75;U.hide=sc;v.gun.visible=!sc;v.aR.up.visible=v.aL.up.visible=!sc;
 }
-const _mw=new V3(),_tr=new V3();
+const _mw=new V3(),_tr=new V3(),HOFF_R=new V3(.01,0,0),HOFF_L=new V3(-.045,.0,0),HPIS_R=new V3(.012,.01,-.01),HPIS_L=new V3(-.03,-.02,.012);
 
 // ================= enemies (new model/anim) =================
 const ET={
@@ -584,7 +596,7 @@ function animEnemy(e,dt,d){
   const ang=Math.atan2(P.x-e.x,P.z-e.z),df=((ang-e.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;a.headYaw=lerp(a.headYaw,e.state==='patrol'?Math.sin(a.t*.6+e.ph)*.35:clamp(df,-1,1),Math.min(1,dt*7));
   e.root.position.set(e.x,e.y||0,e.z);e.root.rotation.set(0,e.yaw,0);
   poseEnemy(m,a,dt);
-  const hf=e.hitF>0?1:0,gw=e.glow||[0,0,0];for(const x of m.mats)if(x.emissive)x.emissive.setRGB(Math.max(hf*.8,gw[0]),Math.max(hf*.1,gw[1]),gw[2]);
+  const hf=e.hitF>0?1:0,gw=e.glow||[0,0,0];for(const x of m.mats)if(x.emissive){const k=x.userData.gk??1;x.emissive.setRGB(Math.max(hf*.8,gw[0]*k),Math.max(hf*.1,gw[1]*k),gw[2]*k)}
   if(e.pend&&a.fireKick<.4){e.pend=0;if(d<40){const ep=m.gun.localToWorld(m.gun.userData.eject.clone());spawnCasing(WDEF[e.T.gun].cal,ep,new V3(Math.cos(e.yaw)*rr(1,2),rr(1.4,2.2),-Math.sin(e.yaw)*rr(1,2)))}}
 }
 function killEnemy(e,headshot,by){
@@ -917,7 +929,7 @@ function updateCamera(dt){
   const lp={x:P.x+_rt.x*GV.lean*.55,z:P.z+_rt.z*GV.lean*.55};if(Math.abs(GV.lean)>.05)pushOut(lp,.2,P.y);
   camera.position.set(lp.x,P.y+eyeNow,lp.z);
   const lateral=(G.kb.KeyD?1:0)-(G.kb.KeyA?1:0)+mv.x;
-  GV.roll=lerp(GV.roll,-lateral*.012*clamp(sp/5,0,1)+(P.slide>0?.06:0)-GV.lean*.2,Math.min(1,dt*8));
+  GV.roll=lerp(GV.roll,-lateral*.012*clamp(sp/5,0,1)+(P.slide>0?.06:0)-GV.lean*.2+(P.wkick||0)+(P.wslide?.03:0),Math.min(1,dt*8));
   camera.rotation.set(P.pitch+swy+rr(-shk,shk)+(P.rpv||0),P.yaw+P.ry+swx+rr(-shk,shk),GV.roll+bobx*.3+rr(-shk,shk)*.5);
   const pf=camera.aspect<1.2?clamp(1+(1.2-camera.aspect)*.55,1,1.4):1;
   const baseFov=(78+P.sprint*8+(P.slide>0?8:0)+clamp(sp-5.5,0,5)*.6)*pf,zoom=lerp(1,s.zoom,adsK);
@@ -967,6 +979,40 @@ function updPickups(dt){for(let i=pickups.length-1;i>=0;i--){const k=pickups[i];
     else{for(const id of loadout()){if(reserve[id]===Infinity)continue;reserve[id]=Math.min(reserve[id]+Math.ceil(ST[id].mag),Math.round(WDEF[id].res*ST[id].mag/WDEF[id].mag*1.5))}feed('<b>+AMMO</b> resupplied')}
     sfx({f:500,fd:2,d:.2,n:0,v:.2});scene.remove(k.m);pickups.splice(i,1);updHUD()}}}
 
+// ===== traversal: mantle / climb, wall slide, wall jump =====
+function findLedge(){
+  const R=P.hitR,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),reach=P.ground?1.6:2.1,qx=P.x+fx*(R+.3),qz=P.z+fz*(R+.3);let best=null;
+  for(const o of obs){
+    if(o.h<P.y+.5||o.h>P.y+reach)continue;
+    if(qx<o.x0-.05||qx>o.x1+.05||qz<o.z0-.05||qz>o.z1+.05)continue;
+    const tx=(o.x1-o.x0>.7)?clamp(P.x+fx*(R+.85),o.x0+.35,o.x1-.35):(o.x0+o.x1)/2,tz=(o.z1-o.z0>.7)?clamp(P.z+fz*(R+.85),o.z0+.35,o.z1-.35):(o.z0+o.z1)/2;
+    let blocked=false;for(const o2 of obs){if(o2!==o&&o2.h>o.h+.1&&tx>o2.x0-.3&&tx<o2.x1+.3&&tz>o2.z0-.3&&tz<o2.z1+.3&&o2.h<o.h+2.2){blocked=true;break}}
+    if(!blocked&&(!best||o.h<best.h))best={h:o.h,tx,tz}
+  }
+  return best;
+}
+function startMantle(L){const rise=L.h-P.y;P.mant={t:0,dur:rise<1.0?.3:.5,x0:P.x,y0:P.y,z0:P.z,x1:L.tx,y1:L.h,z1:L.tz};P.vx=P.vz=P.vy=0;sfx({f:0,d:.2,n:.5,lp:1400,hp:300,v:.2})}
+function findWall(){
+  const R=P.hitR;let best=null,bd=R+.22;
+  for(const o of obs){if(o.h<P.y+1.1)continue;const cx=clamp(P.x,o.x0,o.x1),cz=clamp(P.z,o.z0,o.z1);let dx=P.x-cx,dz=P.z-cz;const d=Math.hypot(dx,dz);
+    if(d<bd&&d>1e-4){bd=d;best={nx:dx/d,nz:dz/d}}}
+  if(P.x>AR-.62)best={nx:-1,nz:0};else if(P.x<-AR+.62)best={nx:1,nz:0};else if(P.z>AR-.62)best={nx:0,nz:-1};else if(P.z<-AR+.62)best={nx:0,nz:1};
+  return best;
+}
+
+// ===== player full-body model (shadow caster, mirror-ready) =====
+let PB=null;const PBs={ph:0,lvx:0,lvz:0,sp:0,amp:0,crouch:0,aim:1,pitch:0,headYaw:0,flinch:0,flinchDir:1,reload:0,t:0,fireKick:0,hitHead:0};
+function setPlayerBodyVisible(v){if(PB)setBodyVisible(PB,v);PB&&(PB.want=v)}
+function updPlayerBody(dt){
+  if(!PB||PB.gunId!==G.cur){const w=PB&&PB.want;if(PB)disposeBody(PB);try{PB=buildPlayerBody(G.cur)}catch(err){console.warn('player body',err);PB=null;return}scene.add(PB.root);if(w)setBodyVisible(PB,true)}
+  const sp=Math.hypot(P.vx,P.vz),a=PBs;a.t+=dt;a.sp=sp;a.amp=sp>.15?Math.min(.5,.05+sp*.11):0;if(sp>.2&&P.ground)a.ph+=dt*sp*6.283/(4*Math.max(.1,a.amp));
+  const c=Math.cos(P.yaw),s=Math.sin(P.yaw),yaw=P.yaw+Math.PI;
+  const fx=Math.sin(yaw),fz=Math.cos(yaw);a.lvx=P.vx*fz-P.vz*fx;a.lvz=P.vx*fx+P.vz*fz;
+  a.crouch=Math.max(P.crouch,P.slide>0?1:0);a.aim=G.ads?1:.85;a.pitch=clamp(-P.pitch,-.5,.5);a.reload=G.relT>0?1-G.relT/ST[G.cur].rel:0;a.fireKick=Math.max(0,GV.kick);
+  PB.root.position.set(P.x,P.y-(P.mant?0:0),P.z);PB.root.rotation.set(0,yaw,0);
+  poseEnemy(PB,a,dt);
+}
+
 function update(dt){
   G.t+=dt;G.fireT=Math.max(0,G.fireT-dt);
   const id=G.cur,wd=WDEF[id];
@@ -991,11 +1037,29 @@ function update(dt){
   else{const k=Math.max(0,1-fr*dt);P.vx*=k;P.vz*=k}
   // jump
   P.coyote=P.ground?.12:P.coyote-dt;
-  if((G.kb.Space||G.jumpT)&&P.coyote>0&&!P.jumped){P.vy=7.6;P.ground=false;P.coyote=0;P.jumped=true;G.jumpT=false;sfx({f:0,d:.1,n:.3,lp:900,v:.15})}if(!G.kb.Space)P.jumped=false;
+  const spDown=!!(G.kb.Space||G.jumpT),spEdge=spDown&&!P.spPrev;P.spPrev=spDown;
+  if(P.ground)P.wj=0;P.wjCd=Math.max(0,(P.wjCd||0)-dt);P.mantCd=Math.max(0,(P.mantCd||0)-dt);P.wkick=(P.wkick||0)*Math.max(0,1-dt*4);P.wslide=0;
+  if(!P.mant&&spDown&&P.mantCd<=0){const L=findLedge();if(L){startMantle(L);P.jumped=true;G.jumpT=false}}
+  if(!P.mant&&!P.ground&&P.coyote<=0){
+    const W=findWall();
+    if(W){
+      const into=wx*-W.nx+wz*-W.nz;
+      if(P.vy<-1.2&&(into>.3||il<.01)){P.vy=Math.max(P.vy,-3.0);P.wslide=1;if(G.t-(P.scrapeT||-9)>.14){P.scrapeT=G.t;sfx({f:0,d:.12,n:.5,lp:2600,hp:900,v:.12})}}
+      if(spEdge&&P.wj<3&&P.wjCd<=0){
+        {const lx=-Math.sin(P.yaw),lz=-Math.cos(P.yaw),dn=lx*W.nx+lz*W.nz;P.vx=W.nx*6+(lx-W.nx*dn)*3;P.vz=W.nz*6+(lz-W.nz*dn)*3}P.vy=7.4;P.wj++;P.wjCd=.22;P.jumped=true;G.jumpT=false;
+        P.wkick=clamp((W.nx*c-W.nz*s)*.09,-.09,.09)*-1;P.landDip=-.05;sfx({f:0,d:.14,n:.4,lp:1500,v:.2});sfx({f:220,fd:1.8,d:.12,n:0,v:.1,type:'triangle'});
+        if(!G.wjHint){G.wjHint=1;toast('WALL JUMP','kick off walls — up to 3 in a row')}
+      }
+    }
+  }
+  if(!P.mant&&(G.kb.Space||G.jumpT)&&P.coyote>0&&!P.jumped){P.vy=7.6;P.ground=false;P.coyote=0;P.jumped=true;G.jumpT=false;sfx({f:0,d:.1,n:.3,lp:900,v:.15})}if(!G.kb.Space)P.jumped=false;
   P.vy-=22*dt;P.x+=P.vx*dt;P.z+=P.vz*dt;P.y+=P.vy*dt;
   pushOut(P,P.hitR,P.y);P.x=clamp(P.x,-AR+.6,AR-.6);P.z=clamp(P.z,-AR+.6,AR-.6);
   const gh=groundAt(P.x,P.z,P.y);
   if(P.y<=gh){if(!P.ground&&P.vy<-5){P.landDip=Math.min(.25,-P.vy*.025);sfx({f:80,fd:.5,d:.12,n:.4,lp:600,v:.25})}P.y=gh;P.vy=0;P.ground=true}else if(P.y>gh+.05)P.ground=false;
+  if(P.mant){const m=P.mant;m.t+=dt;const k=Math.min(1,m.t/m.dur),ez=x=>x*x*(3-2*x),ky=ez(Math.min(1,k/.7)),kx=ez(Math.max(0,(k-.4)/.6));
+    P.x=lerp(m.x0,m.x1,kx);P.z=lerp(m.z0,m.z1,kx);P.y=lerp(m.y0,m.y1,ky);P.vx=P.vz=P.vy=0;P.ground=false;P.landDip=Math.sin(k*Math.PI)*.12;
+    if(k>=1){P.mant=null;P.ground=true;P.y=m.y1;P.mantCd=.35;P.wj=0;sfx({f:70,fd:.5,d:.12,n:.4,lp:700,v:.22})}}
   P.landDip=(P.landDip||0)*Math.max(0,1-dt*9);
   // footsteps/bob
   const sp2=Math.hypot(P.vx,P.vz);if(P.ground&&sp2>1.5){P.step+=dt*sp2;const sl=sp2>7?2.4:sp2>4?2:1.5;if(P.step>sl){P.step=0;sfx({f:70+rr(0,20),fd:.5,d:.07,n:.5,lp:700,v:.1})}}
@@ -1071,7 +1135,7 @@ function startLevel(n){
   const L=LEVELS[(n-1)%LEVELS.length];
   G.level=n;G.obj=L.obj;G.targetKills=L.obj==='elim'?10+5*(n-1):9999;G.kills=0;G.cr=0;G.tot={shots:0,hits:0,hs:0,k:0};G.hack=0;G.hvtDown=false;G.hvt=null;G.holdMax=G.holdT=L.hold?L.hold+5*Math.floor((n-1)/5):0;G.runT=0;G.style=0;G.combo={n:0,t:-9};G.slowT=0;G.ts=1;G.gadT=0;
   SAVE.gad=SAVE.gad||{frag:2,flash:2};buildLevel(n);camera.clearViewOffset();
-  Object.assign(P,{x:0,z:0,y:0,vx:0,vz:0,vy:0,yaw:0,pitch:0,hp:100,crouch:0,slide:0,rp:0,ry:0,shake:0,ground:true});
+  Object.assign(P,{mant:null,wj:0,wkick:0,x:0,z:0,y:0,vx:0,vz:0,vy:0,yaw:0,pitch:0,hp:100,crouch:0,slide:0,rp:0,ry:0,shake:0,ground:true});
   for(const id of WORDER){recalc(id);ammo[id]=ST[id].mag;reserve[id]=id==='m9'?Infinity:Math.round(WDEF[id].res*ST[id].mag/WDEF[id].mag)}
   G.relT=0;G.spT=1.5;G.adsT=0;const lo=loadout();if(!lo.includes(G.cur))G.cur=lo[0];
   for(const k of ['sprint'])P[k]=0;GV.lean=0;GV.holdT=4;
@@ -1108,7 +1172,7 @@ function showMenu(kind){
   const ov=$('ov'),card=$('card');ov.classList.remove('hide','armory');$('hud').classList.toggle('hide',kind==='main');if(kind==='main'||kind==='shop')$('tc').classList.add('hide');
   card.className='card paper';if(kind!=='shop')setView(false);
   const cr=SAVE.credits,K=(k,t)=>`<div><b>${k}</b><span>${t}</span></div>`;
-  const helpPC=`<div class="help">${[['WASD','move'],['MOUSE','aim'],['L-CLICK','fire'],['R-CLICK','iron sights'],['SHIFT','sprint · hold breath'],['C','crouch / slide'],['Q / E','lean · E hacks'],['SPACE','jump'],['R','reload'],['1-4 / WHEEL','weapons'],['G','frag grenade'],['F','flashbang'],['X','last weapon'],['ESC','pause']].map(a=>K(...a)).join('')}</div>`;
+  const helpPC=`<div class="help">${[['WASD','move'],['MOUSE','aim'],['L-CLICK','fire'],['R-CLICK','iron sights'],['SHIFT','sprint · hold breath'],['C','crouch / slide'],['Q / E','lean · E hacks'],['SPACE','jump · climb · wall jump'],['R','reload'],['1-4 / WHEEL','weapons'],['G','frag grenade'],['F','flashbang'],['X','last weapon'],['ESC','pause']].map(a=>K(...a)).join('')}</div>`;
   const helpT=`<div class="help">${[['STICK','move (far = sprint)'],['DRAG','aim'],['FIRE / AIM','buttons'],['FRAG','grenade'],['USE','hack terminal'],['DUCK','crouch / slide']].map(a=>K(...a)).join('')}</div>`;
   const help=touch?helpT:helpPC,nn=n=>String(n).padStart(2,'0');
   if(kind==='main'){
@@ -1271,7 +1335,7 @@ function frame(now){
   FX.uniforms.time.value=(now/1000)%100;
   if(G.mode==='play'){G.slowT=Math.max(0,G.slowT-raw);G.ts=lerp(G.ts,G.slowT>0?.42:1,.15);dt*=G.ts}else G.ts=1;
   if(G.mode!=='menu'&&camera.view&&camera.view.enabled){camera.clearViewOffset();camera.updateProjectionMatrix()}
-  if(G.mode==='play'){update(dt);updateCamera(dt);drawRadar();drawCompass()}
+  if(G.mode==='play'){update(dt);updPlayerBody(dt);updateCamera(dt);drawRadar();drawCompass()}
   else if(G.mode==='armory'){updArmory(dt);NOMB()}
   else{G.t+=dt;NOMB();
     if(G.mode==='menu'){const a=G.t*.07,r=25+Math.sin(G.t*.13)*4;camera.position.set(Math.cos(a)*r,4.5+Math.sin(G.t*.21)*2.2,Math.sin(a)*r);camera.lookAt(Math.cos(a+.7)*5,2+Math.sin(G.t*.3),Math.sin(a+.7)*5);camera.fov=62;
@@ -1286,4 +1350,4 @@ function frame(now){
 }
 buildLevel(1);G.mode='menu';
 showMenu('main');requestAnimationFrame(frame);window.__booted=true;
-window.__G={throwGadget,boom,spawnEnemy,nests,flick,calcStars,killEnemy,update,updateCamera,updProjs,updBullets,gunRoot,gunCam,gunScene,GV,G,P,enemies,obs,SAVE,ST,AM,startLevel,fireWeapon,swapTo,levelClear,scene,camera,renderer,openArmory,armoryUI,casings,pbul,dyn,ray,obsMeshes,ammo,reserve,loadout,buildVM,vm:()=>vm};
+window.__G={setPlayerBodyVisible,get PB(){return PB},throwGadget,boom,spawnEnemy,nests,flick,calcStars,killEnemy,update,updateCamera,updProjs,updBullets,gunRoot,gunCam,gunScene,GV,G,P,enemies,obs,SAVE,ST,AM,startLevel,fireWeapon,swapTo,levelClear,scene,camera,renderer,openArmory,armoryUI,casings,pbul,dyn,ray,obsMeshes,ammo,reserve,loadout,buildVM,vm:()=>vm};
