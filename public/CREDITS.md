@@ -36,10 +36,16 @@ Supershot uses work by these artists. Models were compressed, re-scaled and in s
 - Gunshots: The Free Firearm Sound Library, CC0
 - Reload, impact and footstep sounds: CC0 packs from [OpenGameArt](https://opengameart.org)
 
-## Font
+## Fonts
 
-- [Saira](https://github.com/Omnibus-Type/Saira) by Omnibus-Type, SIL Open Font License 1.1 (`assets/ui/OFL.txt`)
+- [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) (Condensed and Extra Condensed) by the Sofia Sans Project Authors, SIL Open Font License 1.1 (`assets/ui/OFL.txt`)
 
 ## Code
 
 - [three.js](https://threejs.org) and [meshoptimizer](https://github.com/zeux/meshoptimizer), MIT licence
+
+## Added for the lighting update
+
+- N8AO 1.9.4 by N8python (`vendor/N8AO.js`), ISC licence, lightly modified. https://github.com/N8python/n8ao
+- Sunset JHB Central sky (`assets/sky/sunset_jhbcentral.*`) from Poly Haven, CC0. https://polyhaven.com/a/sunset_jhbcentral
+- Medical Box (`assets/prop/medical_box.glb`) from Poly Haven, CC0. https://polyhaven.com/a/medical_box

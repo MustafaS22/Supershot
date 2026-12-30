@@ -50,12 +50,34 @@ function clipOf(g,def){
   return c;
 }
 const ascii=(m,re)=>re.test(m.name)||(m.parent&&re.test(m.parent.name));
+// The arms come from different artists. These helpers dress them alike: brown gloves and olive cloth.
+const floatPos=g=>{const p=g.attributes.position,a=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){a[i*3]=p.getX(i);a[i*3+1]=p.getY(i);a[i*3+2]=p.getZ(i)}return a};
+function outfit(m,k){
+  if(k==='m4')return;m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    {vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.299,.587,.114));${k==='aks74u'?'diffuseColor.rgb=mix(l*vec3(1.08,.98,.78),c,.12)*.42+vec3(.012,.01,.007);':'float skin=smoothstep(.1,.22,(c.r-c.b)/max(c.r,.001)-.18)*smoothstep(.12,.22,c.r);diffuseColor.rgb=mix(c*vec3(1.2,1.02,.78),vec3(.035,.03,.022),skin);'}}`)};m.customProgramCacheKey=()=>'outfit'+k;m.needsUpdate=true;
+}
+function trimRim(g,rings=2){ // the lip at a sleeve's open top end folds outwards and shows as a stray shard in reloads
+  const p=g.attributes.position,id=new Map(),w=[];for(let i=0;i<p.count;i++){const k=p.getX(i).toFixed(4)+','+p.getY(i).toFixed(4)+','+p.getZ(i).toFixed(4);if(!id.has(k))id.set(k,i);w[i]=id.get(k)}
+  let I=Array.from(g.index.array);for(;rings--;){const E=new Map(),rim=new Set();for(let i=0;i<I.length;i+=3)for(let j=0;j<3;j++){const a=w[I[i+j]],b=w[I[i+(j+1)%3]],k=a<b?a+'_'+b:b+'_'+a;E.set(k,(E.get(k)||0)+1)}
+    for(const [k,n] of E)if(n===1)for(const q of k.split('_'))rim.add(+q);const O=[];for(let i=0;i<I.length;i+=3)if(![0,1,2].some(j=>rim.has(w[I[i+j]])))O.push(I[i],I[i+1],I[i+2]);I=O}
+  g.setIndex(I);
+}
+function sleeve(o){ // cloth over a bare forearm, wearing the sleeve area of the shared arm texture
+  const src=o.geometry,a=floatPos(src),I=src.index,keep=[];for(let i=0;i<I.count;i+=3){const t=[I.getX(i),I.getX(i+1),I.getX(i+2)];if(t.every(q=>Math.abs(a[q*3])<.765))keep.push(...t)}
+  const g=new THREE.BufferGeometry(),n=src.attributes.normal,P=new Float32Array(a.length),U=new Float32Array(a.length/3*2);
+  for(let i=0;i<a.length/3;i++){const x=Math.abs(a[i*3]),t=Math.min(1,Math.max(0,(.765-x)/.35)),f=.027+.004*Math.sin(x*70+a[i*3+1]*40);
+    P[i*3]=a[i*3];P[i*3+1]=a[i*3+1]+n.getY(i)*f;P[i*3+2]=a[i*3+2]+n.getZ(i)*f;U[i*2]=.09+.5*Math.abs(Math.atan2(a[i*3+1],a[i*3+2]+.027))/Math.PI;U[i*2+1]=.45+t*.42}
+  g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',n);g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setAttribute('skinIndex',src.attributes.skinIndex);g.setAttribute('skinWeight',src.attributes.skinWeight);g.setIndex(keep);
+  const m=new THREE.SkinnedMesh(g,new THREE.MeshStandardMaterial({map:armTex[0],normalMap:armTex[1],roughnessMap:armTex[2],metalness:0,side:THREE.DoubleSide}));
+  m.name='sleeve';m.frustumCulled=false;m.position.copy(o.position);m.quaternion.copy(o.quaternion);m.scale.copy(o.scale);m.bind(o.skeleton,o.bindMatrix);return m;
+}
 async function loadRig(k){
-  if(rigs[k])return rigs[k];const C=RIGS[k],g=await glb(C.file),root=g.scene,R={k,C,root,gun:[],clips:{}};
-  if(C.arms&&!armTex)armTex=await Promise.all([tex('vm/arms_color',{srgb:true}),tex('vm/arms_normal'),tex('vm/arms_orm')]);
+  if(rigs[k])return rigs[k];const C=RIGS[k],g=await glb(C.file),root=g.scene;let bare=null;const R={k,C,root,gun:[],clips:{}};
+  if(!armTex)armTex=await Promise.all([tex('vm/arms_color',{srgb:true}),tex('vm/arms_normal'),tex('vm/arms_orm')]);
   root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=o.receiveShadow=false;
-    const m=o.material;if(C.arms&&m.name==='arms'){m.map=armTex[0];m.normalMap=armTex[1];m.roughnessMap=armTex[2];m.metalness=0;m.roughness=1;m.needsUpdate=true}
-    if(ascii(o,C.gun))R.gun.push(o);else R.armsMesh=o});
+    const m=o.material;if(C.arms&&m.name==='arms'){m.map=armTex[0];m.normalMap=armTex[1];m.roughnessMap=armTex[2];m.metalness=0;m.roughness=1;m.side=THREE.FrontSide;m.needsUpdate=true;trimRim(o.geometry)}
+    if(ascii(o,C.gun))R.gun.push(o);else{R.armsMesh=o;if(!C.arms)outfit(m,k);if(m.name==='Hand_D'){bare=o;m.map=null;m.color.set(0x2b2c25);m.roughness=.8;m.metalness=0;m.needsUpdate=true}}}); // the glove is fingerless: its fingers wear leather too
+  if(bare)bare.parent.add(sleeve(bare));
   for(const n in C.clips)R.clips[n]=clipOf(g,C.clips[n]);
   R.mix=new THREE.AnimationMixer(root);R.act={};for(const n in R.clips)if(R.clips[n]){const a=R.act[n]=R.mix.clipAction(R.clips[n]);if(!/idle|walk|run/.test(n)){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}
   // pose at idle, find the gun frame
